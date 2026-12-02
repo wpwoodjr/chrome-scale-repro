@@ -9,7 +9,7 @@ To file at https://issues.chromium.org/issues/wizard.
 **Chrome:** 158.0.8127.44
 **OS:** Android 17.0.0
 **Device:** Pixel 11 Pro Fold (unfolded)
-**External displays:** Samsung Odyssey Neo G9 (49-inch monitor), connected by USB-C to HDMI; also a NexDock Lapdock
+**External displays:** Samsung Odyssey Neo G9 (49-inch monitor), connected by USB-C to a dock, then HDMI to the monitor; also a NexDock Lapdock
 **Test page:** https://wpwoodjr.github.io/chrome-scale-repro/ (source: https://github.com/wpwoodjr/chrome-scale-repro)
 
 **Steps to reproduce**
