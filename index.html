@@ -8,97 +8,151 @@
   :root { color-scheme: light dark; --bg: #ffffff; --ink: #161616; --muted: #5c5c5c; --rule: #d6d6d6; --panel: #f3f3f3; --bad: #c4161c; --good: #1a7f37; --mark: #0b5cad; }
   @media (prefers-color-scheme: dark) { :root { --bg: #111214; --ink: #ececec; --muted: #a3a3a3; --rule: #333438; --panel: #1b1c20; --bad: #ff6b6b; --good: #4ac26b; --mark: #6cb0ff; } }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
-  h1 { font-size: 24px; line-height: 1.2; margin: 8px 0 4px; }
+  html, body { margin: 0; overflow-x: hidden; }
+  body { background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+  header { max-width: 760px; margin: 0 auto; padding: 16px 16px 8px; }
+  h1 { font-size: 22px; line-height: 1.25; margin: 0; }
   h2 { font-size: 18px; margin: 28px 0 8px; padding-top: 12px; border-top: 2px solid var(--ink); }
   p, li { max-width: 68ch; }
   .muted { color: var(--muted); }
-  #verdict { margin: 16px 0; padding: 14px 16px; border-radius: 8px; border: 2px solid var(--rule); background: var(--panel); }
-  #verdict.bad { border-color: var(--bad); }
-  #verdict.good { border-color: var(--good); }
-  #verdict strong { font-size: 20px; display: block; }
+  code { font-size: 0.92em; }
+
+  /* The verdict */
+  #verdict { max-width: 760px; margin: 0 auto; padding: 4px 16px 12px; }
+  #verdict strong { display: block; font-size: 26px; line-height: 1.2; }
+  #verdict.bad strong { color: var(--bad); }
+  #verdict.good strong { color: var(--good); }
+
+  /* The picture: two circles, each half of screen.width across, from the screen's left
+     edge: they should meet at the middle of the screen */
+  .band { width: 100vw; margin: 8px 0; }
+  .band-label { padding: 0 16px; font-size: 14px; margin: 6px 0; }
+  .circles { position: relative; width: 100vw; overflow: hidden; }
+  .circle { position: absolute; top: 0; border-radius: 50%; border: 3px solid var(--good); background: color-mix(in srgb, var(--good) 14%, transparent);
+    display: flex; align-items: center; justify-content: center; text-align: center; font: 600 14px/1.3 system-ui, sans-serif; color: var(--ink); }
+  .circles.over .circle { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 14%, transparent); }
+  .middle { position: absolute; top: 0; bottom: 0; left: 50%; border-left: 2px dashed var(--ink); }
+  .middle span { position: absolute; top: 4px; left: 6px; font: 600 12px/1.2 system-ui, sans-serif; white-space: nowrap; background: var(--bg); padding: 1px 4px; }
+  .edge-note { padding: 8px 16px 0; font-size: 15px; }
+  .circles.over + .edge-note { color: var(--bad); font-weight: 600; }
+
+  .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 4px; }
+  .sizes > div { border: 1px solid var(--rule); border-radius: 8px; padding: 10px; background: var(--panel); min-width: 0; overflow: hidden; }
+  .sizes .label { font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+  .sample { transform-origin: top left; }
+  .sample .box { width: 120px; height: 48px; border: 2px solid var(--mark); display: flex; align-items: center; justify-content: center; font-size: 13px; }
+  .sample p { margin: 6px 0 0; font-size: 16px; line-height: 1.3; }
+
+  /* Readings */
+  button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; min-height: 42px; }
+  button.primary { background: var(--mark); color: #ffffff; border-color: var(--mark); font-weight: 600; }
+  kbd { font: 600 12px ui-monospace, monospace; border: 1px solid currentColor; border-radius: 3px; padding: 0 4px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  #status { font-size: 14px; color: var(--muted); }
   .scroll { overflow-x: auto; }
   table { border-collapse: collapse; width: 100%; font-size: 14px; }
   th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
   th { font-weight: 600; white-space: nowrap; }
-  td { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
-  .ruler { position: relative; height: 34px; margin: 8px 0; border-bottom: 2px solid var(--ink); overflow: hidden; }
-  .ruler span { position: absolute; bottom: 0; width: 1px; height: 14px; background: var(--ink); }
-  .ruler span.major { height: 26px; background: var(--mark); width: 2px; }
-  .ruler b { position: absolute; bottom: 12px; font: 11px ui-monospace, monospace; color: var(--mark); transform: translateX(4px); }
-  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
-  .compare > div { border: 1px solid var(--rule); border-radius: 8px; padding: 10px; background: var(--panel); min-width: 0; overflow: hidden; }
-  .sample { transform-origin: top left; width: 280px; }
-  .sample .box { width: 160px; height: 60px; border: 2px solid var(--mark); display: flex; align-items: center; justify-content: center; font-size: 14px; margin: 6px 0; }
-  .sample p { margin: 0; font-size: 16px; }
-  .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; min-height: 40px; }
-  button:active { border-color: var(--mark); }
-  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  td { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #history td { white-space: nowrap; }
+  #history td.note { font-family: inherit; white-space: normal; min-width: 12em; }
+  #history tr.bad td.ratio { color: var(--bad); font-weight: 700; }
+  #readings td { overflow-wrap: anywhere; }
+  .empty { color: var(--muted); font-style: italic; }
   textarea { width: 100%; min-height: 140px; font: 12px/1.4 ui-monospace, monospace; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; }
-  #status { font-size: 14px; color: var(--muted); }
-  ol li, ul li { margin: 4px 0; }
+  details { margin: 12px 0; }
+  summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
+
+  /* The note asked for with a reading */
+  dialog { border: 1px solid var(--rule); border-radius: 10px; background: var(--bg); color: var(--ink); padding: 16px; width: min(440px, calc(100vw - 32px)); }
+  dialog::backdrop { background: rgba(0, 0, 0, 0.5); }
+  dialog h3 { margin: 0 0 6px; font-size: 18px; }
+  dialog input { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border: 1px solid var(--rule); border-radius: 6px; background: var(--panel); color: var(--ink); margin: 8px 0 12px; }
+  dialog .row { justify-content: flex-end; margin: 0; }
+  ol li { margin: 4px 0; }
 </style>
 </head>
 <body>
+<header>
+  <h1>Chrome on Android draws pages 20% too big after using an external display</h1>
+</header>
+
+<div id="verdict"><strong>Measuring…</strong><span class="muted"></span></div>
+
+<!-- The picture: two circles, each half of screen.width across, from the screen's left edge -->
+<div class="band">
+  <div class="band-label">Two circles, each half of <code>screen.width</code> across, starting at the screen's left edge. They should touch on the dashed line, the middle of the screen.</div>
+  <div class="circles" id="circles">
+    <div class="circle" id="circle-a"></div>
+    <div class="circle" id="circle-b"></div>
+    <div class="middle"><span>middle of the screen</span></div>
+  </div>
+  <div class="edge-note" id="edge-note"></div>
+</div>
+
 <main>
-  <h1>Chrome on Android renders pages 20% larger after using an external display</h1>
-  <p class="muted">A test page for a Chromium bug report. It only reads what the browser reports; nothing is sent anywhere. Readings are kept in this browser (local storage) so you can compare before and after.</p>
-
-  <div id="verdict"><strong>Measuring…</strong><span></span></div>
-
-  <h2>Live readings</h2>
-  <p class="muted">These update when the window changes size. Use Chrome full screen (not split screen or a desktop window), or the window and screen sizes legitimately differ.</p>
-  <div class="scroll"><table id="readings"><tbody></tbody></table></div>
-
-  <h2>What it looks like</h2>
-  <p>A ruler in CSS pixels, a mark every 100 px. In the stuck state fewer marks fit across the same physical width, because everything is drawn larger.</p>
-  <div class="ruler" id="ruler"></div>
-  <p>The same sample twice: as Chrome draws it, and shrunk by the reported screen width ÷ window width, which is how big it would be at the screen's own scale. When Chrome is right the two match.</p>
-  <div class="compare">
-    <div><div class="label">As Chrome draws it</div><div class="sample" id="as-drawn"><div class="box">160 × 60 CSS px</div><p>16 px text: The quick brown fox.</p></div></div>
-    <div><div class="label" id="corrected-label">At the screen's reported scale</div><div class="sample" id="corrected"><div class="box">160 × 60 CSS px</div><p>16 px text: The quick brown fox.</p></div></div>
+  <div class="sizes">
+    <div><div class="label">As Chrome draws it now</div>
+      <div class="sample"><div class="box">120 × 48 px</div><p>16 px text</p></div></div>
+    <div><div class="label" id="should-label">The size it should be</div>
+      <div class="sample" id="should"><div class="box">120 × 48 px</div><p>16 px text</p></div></div>
   </div>
 
-  <h2>Readings over time</h2>
-  <p class="muted">Saved when the page opens and when the scale, screen or page width changes (not the height, which changes as Chrome's toolbar hides). Save one yourself before connecting the display, and one after. A reading taken on the external display in a window (not full screen) has a ratio above 1 because the window is narrower than the screen; that's expected.</p>
+  <h2>Readings</h2>
+  <p>Take a reading at each step, with a note of what you did: before connecting the display, on it, and after coming back.</p>
   <div class="row">
-    <button id="save">Save a reading now</button>
-    <button id="copy">Copy everything for the report</button>
-    <button id="clear">Clear saved readings</button>
+    <button class="primary" id="take">Take a reading <kbd>R</kbd></button>
+    <button id="copy">Copy for the report</button>
+    <button id="clear">Clear</button>
     <span id="status"></span>
   </div>
-  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>DPR</th><th>Screen</th><th>Page</th><th>outerWidth</th><th>Ratio</th><th>Zoom</th></tr></thead><tbody></tbody></table></div>
-  <textarea id="report" readonly aria-label="Report text"></textarea>
+  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>Note</th><th>DPR</th><th>screen.width</th><th>innerWidth</th><th>outerWidth</th><th>Ratio</th></tr></thead><tbody></tbody></table></div>
+
+  <details>
+    <summary>All the numbers, live</summary>
+    <div class="scroll"><table id="readings"><tbody></tbody></table></div>
+  </details>
+  <details>
+    <summary>Text to copy into the report</summary>
+    <textarea id="report" readonly aria-label="Report text"></textarea>
+  </details>
 
   <h2>Steps to reproduce</h2>
   <ol>
-    <li>On an Android phone, open this page in Chrome. Save a reading: the ratio is 1.00.</li>
-    <li>Connect the phone to an external monitor (USB-C or wireless display) and use Chrome on the monitor.</li>
-    <li>Disconnect the monitor and go back to Chrome on the phone. Reload this page.</li>
-    <li>Pages are now drawn about 20% larger. <code>devicePixelRatio</code> is 1.2 times what it was (2.4375 → 2.925 on the test phone) and the page is narrower (<code>innerWidth</code> 883 → 735 CSS px), while <code>screen.width</code> and <code>outerWidth</code> are still 883. On the monitor Chrome used a <code>devicePixelRatio</code> of 1.32, so this isn't the monitor's scale carried over.</li>
-    <li>Force-stop Chrome (Settings → Apps → Chrome → Force stop) and reopen: back to normal.</li>
+    <li>Open this page in Chrome on an Android phone, full screen (not split screen). Take a reading: the bar ends at the screen's edge, ratio 1.00.</li>
+    <li>Connect the phone to an external monitor and use Chrome on it.</li>
+    <li>Disconnect, go back to Chrome on the phone and reload this page. Take a reading.</li>
+    <li>Force-stop Chrome (Settings → Apps → Chrome → Force stop), reopen it and take a reading: back to normal.</li>
   </ol>
-  <p><strong>Expected:</strong> back on the phone, pages are drawn at the phone's own scale (<code>devicePixelRatio</code> 2.4375, the page as wide as the screen). <strong>Actual:</strong> they're drawn 20% larger until Chrome is force-stopped.</p>
-
-  <h2>Is it zoom?</h2>
-  <p>The numbers match a 120% page zoom exactly: zoom multiplies <code>devicePixelRatio</code> (2.4375 × 1.2 = 2.925), divides the page's CSS width (883 ÷ 1.2 ≈ 735) and leaves <code>outerWidth</code> alone (883). Pinch zoom is ruled out: the visual viewport's scale is 1. Pages can't read Chrome's zoom setting, so the page estimates it as <code>outerWidth ÷ innerWidth</code> (above, as "apparent page zoom").</p>
-  <p>While it's happening, check Chrome's own zoom settings: the ⋮ menu's <strong>Zoom</strong>, and <strong>Settings → Accessibility</strong> (default zoom, and any per-site zoom). On the test phone Chrome's zoom shows 100% while the page measures 120%.</p>
-  <p class="muted">Changing Android's display size setting is not the cause: that changes the reported screen size too, which this does not.</p>
+  <p><strong>Expected:</strong> back on the phone, pages are drawn at the phone's own scale. <strong>Actual:</strong> they're drawn 20% bigger until Chrome is force-stopped: <code>devicePixelRatio</code> goes from 2.4375 to 2.925 (×1.2) and <code>innerWidth</code> from 883 to 735, while <code>screen.width</code> and <code>outerWidth</code> stay 883. On the monitor itself Chrome used a <code>devicePixelRatio</code> of 1.32, so it isn't the monitor's scale carried over.</p>
+  <p>It looks like a hidden 120% page zoom: zoom multiplies <code>devicePixelRatio</code> and divides the page's width, and leaves <code>outerWidth</code> alone. But Chrome's zoom (⋮ menu, and Settings → Accessibility) shows 100%, and pinch zoom is 1.</p>
+  <p class="muted">This page only reads what the browser reports and sends nothing anywhere. Readings are kept in this browser's local storage. On the monitor, in a window, the ratio is above 1 because the window is narrower than the screen; that's expected.</p>
 </main>
+
+<dialog id="note-dialog">
+  <form method="dialog" id="note-form">
+    <h3>Take a reading</h3>
+    <label for="note" class="muted">What's happening now?</label>
+    <input id="note" autocomplete="off" placeholder="e.g. before connecting the monitor">
+    <div class="row">
+      <button value="cancel" formnovalidate>Cancel</button>
+      <button value="save" class="primary">Save reading</button>
+    </div>
+  </form>
+</dialog>
+
 <script>
 {
-  const KEY = 'chrome-scale-repro-readings';
+  const KEY = 'chrome-scale-repro-readings-v2';
   const fmt = (n, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toString();
-  // (local time, with its offset from UTC)
   const localTime = () => {
     const d = new Date(), pad = (n) => String(Math.abs(n)).padStart(2, '0'), off = -d.getTimezoneOffset();
     return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} UTC${off < 0 ? '-' : '+'}${pad(Math.trunc(off / 60))}:${pad(off % 60)}`;
   };
   let device = '';
 
-  // The resolution media query, to two decimals (a check on devicePixelRatio)
+  // The resolution media query, to three decimals (a check on devicePixelRatio)
   const mediaDppx = () => {
     let lo = 0.5, hi = 8;
     for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (matchMedia(`(min-resolution: ${mid}dppx)`).matches) lo = mid; else hi = mid; }
@@ -106,46 +160,34 @@
   };
 
   const read = () => {
-    const vv = window.visualViewport;
-    const dpr = window.devicePixelRatio;
-    // (the page's width: in full-screen Chrome the window's. outerWidth can be 0 on
-    // Android, so it isn't used for this)
-    const width = window.innerWidth, ratio = screen.width / width;
+    const vv = window.visualViewport, dpr = window.devicePixelRatio;
     return {
-      time: localTime(),
-      dpr, ratio, width,
-      screen: `${screen.width} × ${screen.height}`,
-      available: `${screen.availWidth} × ${screen.availHeight}`,
-      window: `${window.innerWidth} × ${window.innerHeight}`,
-      outer: window.outerWidth ? `${window.outerWidth} × ${window.outerHeight}` : `${window.outerWidth} × ${window.outerHeight} (not reported)`,
-      outerWidth: window.outerWidth,
-      // (the usual estimate of page zoom: with no browser UI at the sides, the window and
-      // the page are equally wide at 100%)
-      zoom: window.outerWidth ? window.outerWidth / window.innerWidth : null,
+      time: localTime(), dpr,
+      screenW: screen.width, screenH: screen.height,
+      innerW: window.innerWidth, innerH: window.innerHeight,
+      outerW: window.outerWidth, outerH: window.outerHeight,
+      availW: screen.availWidth, availH: screen.availHeight,
+      ratio: screen.width / window.innerWidth,
       pinch: vv ? vv.scale : null,
-      visual: vv ? `${fmt(vv.width, 1)} × ${fmt(vv.height, 1)}, scale ${fmt(vv.scale, 3)}` : 'not supported',
-      media: fmt(mediaDppx(), 3),
-      screenDevicePx: `${Math.round(screen.width * dpr)} × ${Math.round(screen.height * dpr)}`,
-      windowDevicePx: `${Math.round(window.innerWidth * dpr)} × ${Math.round(window.innerHeight * dpr)}`,
+      media: mediaDppx(),
       orientation: (screen.orientation && screen.orientation.type) || 'unknown',
-      ua: navigator.userAgent,
-      device
+      device, ua: navigator.userAgent
     };
   };
+  const bad = (r) => Math.abs(r.ratio - 1) > 0.03;
 
-  const rows = [
+  const details = [
     ['devicePixelRatio', (r) => fmt(r.dpr, 4)],
-    ['resolution media query (dppx)', (r) => r.media],
-    ['screen (CSS px)', (r) => r.screen],
-    ['screen available (CSS px)', (r) => r.available],
-    ['window: innerWidth × innerHeight (CSS px)', (r) => r.window],
-    ['window: outerWidth × outerHeight (CSS px)', (r) => r.outer],
-    ['visual viewport', (r) => r.visual],
-    ['apparent page zoom (outerWidth ÷ innerWidth)', (r) => r.zoom ? `${fmt(r.zoom, 3)} (${Math.round(r.zoom * 100)}%)` : '(outerWidth not reported yet)'],
-    ['pinch zoom (visual viewport scale)', (r) => r.pinch == null ? 'not supported' : fmt(r.pinch, 3)],
-    ['screen × DPR (device px)', (r) => r.screenDevicePx],
-    ['window × DPR (device px)', (r) => r.windowDevicePx],
+    ['resolution media query (dppx)', (r) => fmt(r.media, 3)],
+    ['screen.width × screen.height', (r) => `${r.screenW} × ${r.screenH}`],
+    ['screen.availWidth × availHeight', (r) => `${r.availW} × ${r.availH}`],
+    ['innerWidth × innerHeight', (r) => `${r.innerW} × ${r.innerH}`],
+    ['outerWidth × outerHeight', (r) => r.outerW ? `${r.outerW} × ${r.outerH}` : '0 × 0 (not reported yet)'],
     ['screen.width ÷ innerWidth', (r) => fmt(r.ratio, 3)],
+    ['outerWidth ÷ innerWidth (apparent page zoom)', (r) => r.outerW ? fmt(r.outerW / r.innerW, 3) : '?'],
+    ['screen in device px (screen.width × DPR)', (r) => `${Math.round(r.screenW * r.dpr)} × ${Math.round(r.screenH * r.dpr)}`],
+    ['page in device px (innerWidth × DPR)', (r) => `${Math.round(r.innerW * r.dpr)} × ${Math.round(r.innerH * r.dpr)}`],
+    ['pinch zoom (visualViewport.scale)', (r) => r.pinch == null ? 'not supported' : fmt(r.pinch, 3)],
     ['orientation', (r) => r.orientation],
     ['device', (r) => r.device || '(not reported)'],
     ['user agent', (r) => r.ua]
@@ -153,80 +195,111 @@
 
   const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
   const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-50))); } catch (e) {} };
-  const save = (r) => {
-    const list = load(), last = list[list.length - 1];
-    // (not for a change in height alone: Chrome's toolbar hides and shows as the page scrolls)
-    const same = last && last.dpr === r.dpr && last.screen === r.screen && last.width === r.width;
-    if (!same) { list.push(r); store(list); }
-  };
 
-  const text = (r) => [
-    ...rows.map(([name, get]) => `${name}: ${get(r)}`),
-    '', 'Saved readings (time, DPR, screen, page, outerWidth, screen.width÷innerWidth, outerWidth÷innerWidth):',
-    ...load().map((h) => `${h.time}  DPR ${fmt(h.dpr, 4)}  screen ${h.screen}  page ${h.window}  outerWidth ${h.outerWidth ?? '?'}  ratio ${fmt(h.ratio, 3)}  zoom ${h.zoom ? Math.round(h.zoom * 100) + '%' : '?'}`)
+  const reportText = (r) => [
+    'Readings (time, note, devicePixelRatio, screen.width, innerWidth, outerWidth, screen.width ÷ innerWidth):',
+    ...(load().length ? load().map((h) => `${h.time} | ${h.note || '-'} | DPR ${fmt(h.dpr, 4)} | screen ${h.screenW} × ${h.screenH} | inner ${h.innerW} × ${h.innerH} | outer ${h.outerW} × ${h.outerH} | ratio ${fmt(h.ratio, 3)}`) : ['(none taken)']),
+    '', 'Now:',
+    ...details.map(([name, get]) => `${name}: ${get(r)}`)
   ].join('\n');
+
+  const cell = (tr, text, cls) => { const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.append(td); };
 
   const render = () => {
     const r = read();
-    document.querySelector('#readings tbody').innerHTML = '';
-    for (const [name, get] of rows) {
-      const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td');
-      th.textContent = name; td.textContent = get(r);
-      tr.append(th, td);
-      document.querySelector('#readings tbody').append(tr);
-    }
-    // The verdict: a full-screen window should be as wide as the screen
-    const v = document.getElementById('verdict'), off = Math.abs(r.ratio - 1) > 0.03;
+    // Verdict
+    const v = document.getElementById('verdict'), off = bad(r);
     v.className = off ? 'bad' : 'good';
-    v.querySelector('strong').textContent = off
-      ? `Scale looks wrong: the screen is ${fmt(r.ratio, 2)}× the page's width`
-      : 'Scale looks normal: the page is as wide as the screen';
+    v.querySelector('strong').textContent = off ? `Pages are drawn ${fmt(r.ratio, 2)}× too big` : 'The scale is right';
     v.querySelector('span').textContent = off
-      ? ` Chrome reports a screen ${screen.width} CSS px wide but a page only ${r.width} wide, with devicePixelRatio ${fmt(r.dpr, 4)}. (If Chrome is in split screen or a desktop window, that explains it instead.)`
-      : ` devicePixelRatio ${fmt(r.dpr, 4)}, screen and page both ${r.width} CSS px wide.`;
-    // Ruler, every 10 px, numbered every 100
-    const ruler = document.getElementById('ruler'), w = ruler.clientWidth;
-    ruler.innerHTML = '';
-    for (let x = 0; x <= w; x += 10) {
-      const s = document.createElement('span');
-      s.style.left = `${x}px`;
-      if (x % 100 === 0) { s.className = 'major'; const b = document.createElement('b'); b.textContent = x; b.style.left = `${x}px`; ruler.append(b); }
-      ruler.append(s);
+      ? `Chrome says the screen is ${r.screenW} CSS px wide, but only ${r.innerW} fit across it (devicePixelRatio ${fmt(r.dpr, 4)}).`
+      : `The screen and the page are both ${r.innerW} CSS px wide (devicePixelRatio ${fmt(r.dpr, 4)}).`;
+    // The circles: each half of screen.width across, from the left edge
+    const d = r.screenW / 2, over = r.screenW - r.innerW, circles = document.getElementById('circles');
+    circles.classList.toggle('over', over > 2);
+    circles.style.height = `${d}px`;
+    for (const [id, left] of [['circle-a', 0], ['circle-b', d]]) {
+      const c = document.getElementById(id);
+      Object.assign(c.style, { left: `${left}px`, width: `${d}px`, height: `${d}px` });
+      c.textContent = `${Math.round(d)} px`;
     }
-    // The corrected sample
+    document.getElementById('edge-note').textContent = over > 2
+      ? `They touch ${Math.round(d - r.innerW / 2)} CSS px right of the middle, and the right one runs ${Math.round(over)} px off the screen: everything is drawn ${Math.round((r.ratio - 1) * 100)}% too big.`
+      : over < -2 ? 'They fall short of the edge: the page is wider than the screen reports (unusual).' : 'They touch at the middle and fill the screen exactly, as they should.';
+    // The sizes: shrunk by innerWidth ÷ screen.width to the size it should be
     const k = 1 / r.ratio;
-    document.getElementById('corrected').style.transform = `scale(${k})`;
-    document.getElementById('corrected-label').textContent = `At the screen's reported scale (× ${fmt(k, 3)})`;
-    // History
-    const tbody = document.querySelector('#history tbody');
+    document.getElementById('should').style.transform = `scale(${k})`;
+    document.getElementById('should-label').textContent = off ? `The size it should be (× ${fmt(k, 3)})` : 'The size it should be (the same)';
+    // All the numbers
+    const tbody = document.querySelector('#readings tbody');
     tbody.innerHTML = '';
-    for (const h of load().slice().reverse()) {
-      const tr = document.createElement('tr');
-      for (const value of [h.time, fmt(h.dpr, 4), h.screen, h.window, h.outerWidth ?? '', fmt(h.ratio, 3), h.zoom ? `${Math.round(h.zoom * 100)}%` : '']) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
-      tbody.append(tr);
+    for (const [name, get] of details) {
+      const tr = document.createElement('tr'), th = document.createElement('th');
+      th.textContent = name; tr.append(th); cell(tr, get(r)); tbody.append(tr);
     }
-    document.getElementById('report').value = text(r);
-    return r;
+    // Readings taken
+    const hist = document.querySelector('#history tbody'), list = load();
+    hist.innerHTML = '';
+    if (!list.length) { const tr = document.createElement('tr'), td = document.createElement('td'); td.colSpan = 7; td.className = 'empty'; td.textContent = 'None yet: press R or tap Take a reading.'; tr.append(td); hist.append(tr); }
+    for (const h of list.slice().reverse()) {
+      const tr = document.createElement('tr');
+      if (bad(h)) tr.className = 'bad';
+      cell(tr, h.time.slice(5, 16)); cell(tr, h.note || '', 'note'); cell(tr, fmt(h.dpr, 4)); cell(tr, h.screenW); cell(tr, h.innerW); cell(tr, h.outerW); cell(tr, fmt(h.ratio, 3), 'ratio');
+      hist.append(tr);
+    }
+    document.getElementById('report').value = reportText(r);
   };
 
+  // Taking a reading: R (or the button) asks for a note
+  const dialog = document.getElementById('note-dialog'), noteInput = document.getElementById('note');
+  let pending = null;
+  const take = () => {
+    if (dialog.open) return;
+    pending = read(); // (the numbers at the moment it was asked for)
+    noteInput.value = '';
+    dialog.showModal();
+    noteInput.focus();
+  };
+  dialog.addEventListener('close', () => {
+    if (dialog.returnValue === 'save' && pending) {
+      const list = load();
+      list.push({ ...pending, note: noteInput.value.trim() });
+      store(list);
+      status('Reading saved');
+    }
+    pending = null;
+    dialog.returnValue = '';
+    render();
+  });
+  // (Enter in the note saves: left to the form, it would press the first button, Cancel)
+  noteInput.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); dialog.close('save'); }
+  });
+  document.getElementById('take').addEventListener('click', take);
+  window.addEventListener('keydown', (e) => {
+    if ((e.key === 'r' || e.key === 'R') && !e.ctrlKey && !e.metaKey && !e.altKey && !dialog.open && !(e.target instanceof HTMLInputElement) && !(e.target instanceof HTMLTextAreaElement)) {
+      e.preventDefault();
+      take();
+    }
+  });
+
   const status = (msg) => { const s = document.getElementById('status'); s.textContent = msg; setTimeout(() => { if (s.textContent === msg) s.textContent = ''; }, 3000); };
-  document.getElementById('save').addEventListener('click', () => { const r = read(); const list = load(); list.push(r); store(list); render(); status('Saved'); });
-  document.getElementById('clear').addEventListener('click', () => { store([]); render(); status('Cleared'); });
+  document.getElementById('clear').addEventListener('click', () => { if (confirm('Clear all saved readings?')) { store([]); render(); status('Cleared'); } });
   document.getElementById('copy').addEventListener('click', async () => {
     const t = document.getElementById('report');
-    t.value = text(read());
+    t.value = reportText(read());
     try { await navigator.clipboard.writeText(t.value); status('Copied'); }
-    catch (e) { t.focus(); t.select(); status('Select the text below and copy it'); }
+    catch (e) { t.closest('details').open = true; t.focus(); t.select(); status('Select the text and copy it'); }
   });
 
   let timer = null;
-  const changed = () => { clearTimeout(timer); timer = setTimeout(() => { save(read()); render(); }, 300); };
+  const changed = () => { clearTimeout(timer); timer = setTimeout(render, 150); };
   window.addEventListener('resize', changed);
   if (window.visualViewport) window.visualViewport.addEventListener('resize', changed);
   if (screen.orientation) screen.orientation.addEventListener('change', changed);
 
   // The device model and Chrome version, where the browser says (Chromium only)
-  const start = async () => {
+  (async () => {
     try {
       if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
         const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']);
@@ -234,11 +307,10 @@
         device = [h.model, [h.platform, h.platformVersion].filter(Boolean).join(' '), chrome && `${chrome.brand} ${chrome.version}`].filter(Boolean).join(', ');
       }
     } catch (e) {}
-    save(read());
     render();
     setTimeout(render, 1000); // (outerWidth may be reported a moment after loading)
-  };
-  start();
+  })();
+  render();
 }
 </script>
 </body>
