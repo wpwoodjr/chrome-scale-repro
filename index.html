@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chrome Scale Repro</title>
+<style>
+  :root { color-scheme: light dark; --bg: #ffffff; --ink: #161616; --muted: #5c5c5c; --rule: #d6d6d6; --panel: #f3f3f3; --bad: #c4161c; --good: #1a7f37; --mark: #0b5cad; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111214; --ink: #ececec; --muted: #a3a3a3; --rule: #333438; --panel: #1b1c20; --bad: #ff6b6b; --good: #4ac26b; --mark: #6cb0ff; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 16px max(16px, env(safe-area-inset-right)) 48px max(16px, env(safe-area-inset-left)); }
+  h1 { font-size: 24px; line-height: 1.2; margin: 8px 0 4px; }
+  h2 { font-size: 18px; margin: 28px 0 8px; padding-top: 12px; border-top: 2px solid var(--ink); }
+  p, li { max-width: 68ch; }
+  .muted { color: var(--muted); }
+  #verdict { margin: 16px 0; padding: 14px 16px; border-radius: 8px; border: 2px solid var(--rule); background: var(--panel); }
+  #verdict.bad { border-color: var(--bad); }
+  #verdict.good { border-color: var(--good); }
+  #verdict strong { font-size: 20px; display: block; }
+  .scroll { overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; }
+  th, td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--rule); vertical-align: top; }
+  th { font-weight: 600; white-space: nowrap; }
+  td { font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; overflow-wrap: anywhere; }
+  .ruler { position: relative; height: 34px; margin: 8px 0; border-bottom: 2px solid var(--ink); overflow: hidden; }
+  .ruler span { position: absolute; bottom: 0; width: 1px; height: 14px; background: var(--ink); }
+  .ruler span.major { height: 26px; background: var(--mark); width: 2px; }
+  .ruler b { position: absolute; bottom: 12px; font: 11px ui-monospace, monospace; color: var(--mark); transform: translateX(4px); }
+  .compare { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 12px 0; }
+  .compare > div { border: 1px solid var(--rule); border-radius: 8px; padding: 10px; background: var(--panel); min-width: 0; overflow: hidden; }
+  .sample { transform-origin: top left; width: 280px; }
+  .sample .box { width: 160px; height: 60px; border: 2px solid var(--mark); display: flex; align-items: center; justify-content: center; font-size: 14px; margin: 6px 0; }
+  .sample p { margin: 0; font-size: 16px; }
+  .label { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  button { font: inherit; font-size: 15px; padding: 8px 14px; border-radius: 6px; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); cursor: pointer; min-height: 40px; }
+  button:active { border-color: var(--mark); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+  textarea { width: 100%; min-height: 140px; font: 12px/1.4 ui-monospace, monospace; background: var(--panel); color: var(--ink); border: 1px solid var(--rule); border-radius: 6px; padding: 8px; }
+  #status { font-size: 14px; color: var(--muted); }
+  ol li, ul li { margin: 4px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Chrome on Android keeps an external display's scale</h1>
+  <p class="muted">A test page for a Chromium bug report. It only reads what the browser reports; nothing is sent anywhere. Readings are kept in this browser (local storage) so you can compare before and after.</p>
+
+  <div id="verdict"><strong>Measuring…</strong><span></span></div>
+
+  <h2>Live readings</h2>
+  <p class="muted">These update when the window changes size. Use Chrome full screen (not split screen or a desktop window), or the window and screen sizes legitimately differ.</p>
+  <div class="scroll"><table id="readings"><tbody></tbody></table></div>
+
+  <h2>What it looks like</h2>
+  <p>A ruler in CSS pixels, a mark every 100 px. In the stuck state fewer marks fit across the same physical width, because everything is drawn larger.</p>
+  <div class="ruler" id="ruler"></div>
+  <p>The same sample twice: as Chrome draws it, and shrunk by the reported screen width ÷ window width, which is how big it would be at the screen's own scale. When Chrome is right the two match.</p>
+  <div class="compare">
+    <div><div class="label">As Chrome draws it</div><div class="sample" id="as-drawn"><div class="box">160 × 60 CSS px</div><p>16 px text: The quick brown fox.</p></div></div>
+    <div><div class="label" id="corrected-label">At the screen's reported scale</div><div class="sample" id="corrected"><div class="box">160 × 60 CSS px</div><p>16 px text: The quick brown fox.</p></div></div>
+  </div>
+
+  <h2>Readings over time</h2>
+  <p class="muted">Saved on each visit and when the window size changes. Take one before connecting the display and one after.</p>
+  <div class="row">
+    <button id="save">Save a reading now</button>
+    <button id="copy">Copy everything for the report</button>
+    <button id="clear">Clear saved readings</button>
+    <span id="status"></span>
+  </div>
+  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>DPR</th><th>Screen</th><th>Window</th><th>Ratio</th></tr></thead><tbody></tbody></table></div>
+  <textarea id="report" readonly aria-label="Report text"></textarea>
+
+  <h2>Steps to reproduce</h2>
+  <ol>
+    <li>On an Android phone, open this page in Chrome. Save a reading: the ratio is 1.00.</li>
+    <li>Connect the phone to an external monitor (USB-C or wireless display) and use Chrome on the monitor.</li>
+    <li>Disconnect the monitor and go back to Chrome on the phone. Reload this page.</li>
+    <li>Pages are now drawn about 20% larger. <code>devicePixelRatio</code> has changed (2.4375 → 2.925 on the test phone), the window is reported narrower (883 → 735 CSS px), but <code>screen.width</code> is still 883. Chrome's zoom shows 100%.</li>
+    <li>Force-stop Chrome (Settings → Apps → Chrome → Force stop) and reopen: back to normal.</li>
+  </ol>
+  <p><strong>Expected:</strong> back on the phone, Chrome uses the phone's own scale again. <strong>Actual:</strong> it keeps the monitor's scale until it's force-stopped.</p>
+  <p class="muted">Changing Android's display size setting is not the cause: that changes the reported screen size too, which this does not.</p>
+</main>
+<script>
+{
+  const KEY = 'chrome-scale-repro-readings';
+  const fmt = (n, d = 2) => (Math.round(n * 10 ** d) / 10 ** d).toString();
+  // (local time, with its offset from UTC)
+  const localTime = () => {
+    const d = new Date(), pad = (n) => String(Math.abs(n)).padStart(2, '0'), off = -d.getTimezoneOffset();
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())} UTC${off < 0 ? '-' : '+'}${pad(Math.trunc(off / 60))}:${pad(off % 60)}`;
+  };
+  let device = '';
+
+  // The resolution media query, to two decimals (a check on devicePixelRatio)
+  const mediaDppx = () => {
+    let lo = 0.5, hi = 8;
+    for (let i = 0; i < 20; i++) { const mid = (lo + hi) / 2; if (matchMedia(`(min-resolution: ${mid}dppx)`).matches) lo = mid; else hi = mid; }
+    return lo;
+  };
+
+  const read = () => {
+    const vv = window.visualViewport;
+    const dpr = window.devicePixelRatio;
+    const ratio = screen.width / window.outerWidth;
+    return {
+      time: localTime(),
+      dpr, ratio,
+      screen: `${screen.width} × ${screen.height}`,
+      available: `${screen.availWidth} × ${screen.availHeight}`,
+      window: `${window.outerWidth} × ${window.outerHeight}`,
+      viewport: `${window.innerWidth} × ${window.innerHeight}`,
+      visual: vv ? `${fmt(vv.width, 1)} × ${fmt(vv.height, 1)}, scale ${fmt(vv.scale, 3)}` : 'not supported',
+      media: fmt(mediaDppx(), 3),
+      screenDevicePx: `${Math.round(screen.width * dpr)} × ${Math.round(screen.height * dpr)}`,
+      windowDevicePx: `${Math.round(window.outerWidth * dpr)} × ${Math.round(window.outerHeight * dpr)}`,
+      orientation: (screen.orientation && screen.orientation.type) || 'unknown',
+      ua: navigator.userAgent,
+      device
+    };
+  };
+
+  const rows = [
+    ['devicePixelRatio', (r) => fmt(r.dpr, 4)],
+    ['resolution media query (dppx)', (r) => r.media],
+    ['screen (CSS px)', (r) => r.screen],
+    ['screen available (CSS px)', (r) => r.available],
+    ['window outer (CSS px)', (r) => r.window],
+    ['window inner (CSS px)', (r) => r.viewport],
+    ['visual viewport', (r) => r.visual],
+    ['screen × DPR (device px)', (r) => r.screenDevicePx],
+    ['window × DPR (device px)', (r) => r.windowDevicePx],
+    ['screen width ÷ window width', (r) => fmt(r.ratio, 3)],
+    ['orientation', (r) => r.orientation],
+    ['device', (r) => r.device || '(not reported)'],
+    ['user agent', (r) => r.ua]
+  ];
+
+  const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch (e) { return []; } };
+  const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-50))); } catch (e) {} };
+  const save = (r) => {
+    const list = load(), last = list[list.length - 1];
+    const same = last && last.dpr === r.dpr && last.screen === r.screen && last.window === r.window;
+    if (!same) { list.push(r); store(list); }
+  };
+
+  const text = (r) => [
+    ...rows.map(([name, get]) => `${name}: ${get(r)}`),
+    '', 'Saved readings (time, DPR, screen, window, screen÷window):',
+    ...load().map((h) => `${h.time}  DPR ${fmt(h.dpr, 4)}  screen ${h.screen}  window ${h.window}  ratio ${fmt(h.ratio, 3)}`)
+  ].join('\n');
+
+  const render = () => {
+    const r = read();
+    document.querySelector('#readings tbody').innerHTML = '';
+    for (const [name, get] of rows) {
+      const tr = document.createElement('tr'), th = document.createElement('th'), td = document.createElement('td');
+      th.textContent = name; td.textContent = get(r);
+      tr.append(th, td);
+      document.querySelector('#readings tbody').append(tr);
+    }
+    // The verdict: a full-screen window should be as wide as the screen
+    const v = document.getElementById('verdict'), off = Math.abs(r.ratio - 1) > 0.03;
+    v.className = off ? 'bad' : 'good';
+    v.querySelector('strong').textContent = off
+      ? `Scale looks wrong: the screen is ${fmt(r.ratio, 2)}× the window's width`
+      : 'Scale looks normal: the window is as wide as the screen';
+    v.querySelector('span').textContent = off
+      ? ` Chrome reports a screen ${r.screen.split(' × ')[0]} CSS px wide but a window only ${window.outerWidth} wide, with devicePixelRatio ${fmt(r.dpr, 4)}. (If Chrome is in split screen or a desktop window, that explains it instead.)`
+      : ` devicePixelRatio ${fmt(r.dpr, 4)}, screen and window both ${window.outerWidth} CSS px wide.`;
+    // Ruler, every 10 px, numbered every 100
+    const ruler = document.getElementById('ruler'), w = ruler.clientWidth;
+    ruler.innerHTML = '';
+    for (let x = 0; x <= w; x += 10) {
+      const s = document.createElement('span');
+      s.style.left = `${x}px`;
+      if (x % 100 === 0) { s.className = 'major'; const b = document.createElement('b'); b.textContent = x; b.style.left = `${x}px`; ruler.append(b); }
+      ruler.append(s);
+    }
+    // The corrected sample
+    const k = 1 / r.ratio;
+    document.getElementById('corrected').style.transform = `scale(${k})`;
+    document.getElementById('corrected-label').textContent = `At the screen's reported scale (× ${fmt(k, 3)})`;
+    // History
+    const tbody = document.querySelector('#history tbody');
+    tbody.innerHTML = '';
+    for (const h of load().slice().reverse()) {
+      const tr = document.createElement('tr');
+      for (const value of [h.time, fmt(h.dpr, 4), h.screen, h.window, fmt(h.ratio, 3)]) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
+      tbody.append(tr);
+    }
+    document.getElementById('report').value = text(r);
+    return r;
+  };
+
+  const status = (msg) => { const s = document.getElementById('status'); s.textContent = msg; setTimeout(() => { if (s.textContent === msg) s.textContent = ''; }, 3000); };
+  document.getElementById('save').addEventListener('click', () => { const r = read(); const list = load(); list.push(r); store(list); render(); status('Saved'); });
+  document.getElementById('clear').addEventListener('click', () => { store([]); render(); status('Cleared'); });
+  document.getElementById('copy').addEventListener('click', async () => {
+    const t = document.getElementById('report');
+    t.value = text(read());
+    try { await navigator.clipboard.writeText(t.value); status('Copied'); }
+    catch (e) { t.focus(); t.select(); status('Select the text below and copy it'); }
+  });
+
+  let timer = null;
+  const changed = () => { clearTimeout(timer); timer = setTimeout(() => { save(read()); render(); }, 300); };
+  window.addEventListener('resize', changed);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', changed);
+  if (screen.orientation) screen.orientation.addEventListener('change', changed);
+
+  // The device model and Chrome version, where the browser says (Chromium only)
+  const start = async () => {
+    try {
+      if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+        const h = await navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion', 'fullVersionList']);
+        const chrome = (h.fullVersionList || []).find((b) => /Chrome|Chromium/.test(b.brand));
+        device = [h.model, [h.platform, h.platformVersion].filter(Boolean).join(' '), chrome && `${chrome.brand} ${chrome.version}`].filter(Boolean).join(', ');
+      }
+    } catch (e) {}
+    save(read());
+    render();
+  };
+  start();
+}
+</script>
+</body>
+</html>
