@@ -1,6 +1,6 @@
 # Bug report (draft)
 
-To file at https://issues.chromium.org/issues/wizard. Still to fill in: the monitor model and how it's connected.
+To file at https://issues.chromium.org/issues/wizard. Still to fill in: how the monitor is connected.
 
 ---
 
@@ -9,7 +9,7 @@ To file at https://issues.chromium.org/issues/wizard. Still to fill in: the moni
 **Chrome:** 158.0.8127.44
 **OS:** Android 17.0.0
 **Device:** Pixel 11 Pro Fold (unfolded)
-**External display:** [monitor model], connected by [USB-C / wireless]
+**External displays:** Samsung Odyssey Neo G9 (49-inch monitor), connected by [connection]; also a NexDock Lapdock
 **Test page:** https://wpwoodjr.github.io/chrome-scale-repro/ (source: https://github.com/wpwoodjr/chrome-scale-repro)
 
 **Steps to reproduce**
@@ -36,10 +36,11 @@ The test page's two circles, each `screen.width / 2` across, should meet at the 
 | 08:45:01 | Chrome on the monitor (windowed) | 1.32 | 3128 | 969 | 1164 |
 | 08:45:36 | back on the phone's screen | **2.925** | 883 | **735** | 883 |
 | 08:46:51 | after force-stopping Chrome | 2.4375 | 883 | 883 | 883 |
+| 09:18:23 | after using Chrome on a NexDock Lapdock (phone in portrait) | **2.925** | 852 | **709** | 852 |
 
 **Analysis:** on the monitor, `outerWidth ÷ innerWidth` was already 1.2 (1164 ÷ 969), at a DPR of 1.32. Chrome seems to apply a 120% scale factor while on the external display. That factor isn't the user's zoom level, since zoom shows 100%, and it isn't reset when Chrome returns to the built-in screen. On the phone the same 1.2 appears as `outerWidth ÷ innerWidth` = 883 ÷ 735.
 
-**Also reproduces** after using Chrome on a Googlebook's display.
+**Also reproduces** after using Chrome on a NexDock Lapdock (above: the same ×1.2, with the phone in portrait, so it isn't one monitor or one orientation) and on a Googlebook's display.
 
 **Workaround:** force-stop Chrome (Settings → Apps → Chrome → Force stop).
 
