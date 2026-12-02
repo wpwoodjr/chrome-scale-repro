@@ -44,6 +44,23 @@ The test page's two circles, each `screen.width / 2` across, should meet at the 
 **Workaround:** force-stop Chrome (Settings → Apps → Chrome → Force stop).
 
 **Attachments:**
-1. Chrome's Zoom menu at 100% over the test page in the stuck state (cropped below the address bar).
-2. The test page in the normal state.
-3. `index.html` (the test page).
+1. `screenshots/3-stuck-zoom-100.png`: Chrome's Zoom menu at 100% over the test page in the stuck state.
+2. `screenshots/2-stuck.png`: the test page in the stuck state.
+3. `screenshots/1-normal.png`: the test page in the normal state.
+4. `index.html` (the test page).
+
+## Screenshots
+
+Cropped below Chrome's address bar.
+
+**Stuck, with Chrome's Zoom menu showing 100%:**
+
+![Stuck, Zoom at 100%](screenshots/3-stuck-zoom-100.png)
+
+**Stuck:** the circles touch 74 CSS px right of the middle and run 148 px off the screen.
+
+![Stuck](screenshots/2-stuck.png)
+
+**Normal:** the circles touch at the middle and fill the screen.
+
+![Normal](screenshots/1-normal.png)
