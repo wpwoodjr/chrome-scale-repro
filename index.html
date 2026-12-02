@@ -69,7 +69,7 @@
     <button id="clear">Clear saved readings</button>
     <span id="status"></span>
   </div>
-  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>DPR</th><th>Screen</th><th>Window</th><th>Ratio</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>DPR</th><th>Screen</th><th>Page</th><th>Ratio</th></tr></thead><tbody></tbody></table></div>
   <textarea id="report" readonly aria-label="Report text"></textarea>
 
   <h2>Steps to reproduce</h2>
@@ -77,7 +77,7 @@
     <li>On an Android phone, open this page in Chrome. Save a reading: the ratio is 1.00.</li>
     <li>Connect the phone to an external monitor (USB-C or wireless display) and use Chrome on the monitor.</li>
     <li>Disconnect the monitor and go back to Chrome on the phone. Reload this page.</li>
-    <li>Pages are now drawn about 20% larger. <code>devicePixelRatio</code> has changed (2.4375 → 2.925 on the test phone), the window is reported narrower (883 → 735 CSS px), but <code>screen.width</code> is still 883. Chrome's zoom shows 100%.</li>
+    <li>Pages are now drawn about 20% larger. <code>devicePixelRatio</code> has changed (2.4375 → 2.925 on the test phone) and the page is narrower (<code>innerWidth</code> 883 → 735 CSS px), but <code>screen.width</code> is still 883. Chrome's zoom shows 100%.</li>
     <li>Force-stop Chrome (Settings → Apps → Chrome → Force stop) and reopen: back to normal.</li>
   </ol>
   <p><strong>Expected:</strong> back on the phone, Chrome uses the phone's own scale again. <strong>Actual:</strong> it keeps the monitor's scale until it's force-stopped.</p>
@@ -104,18 +104,20 @@
   const read = () => {
     const vv = window.visualViewport;
     const dpr = window.devicePixelRatio;
-    const ratio = screen.width / window.outerWidth;
+    // (the page's width: in full-screen Chrome the window's. outerWidth can be 0 on
+    // Android, so it isn't used for this)
+    const width = window.innerWidth, ratio = screen.width / width;
     return {
       time: localTime(),
-      dpr, ratio,
+      dpr, ratio, width,
       screen: `${screen.width} × ${screen.height}`,
       available: `${screen.availWidth} × ${screen.availHeight}`,
-      window: `${window.outerWidth} × ${window.outerHeight}`,
-      viewport: `${window.innerWidth} × ${window.innerHeight}`,
+      window: `${window.innerWidth} × ${window.innerHeight}`,
+      outer: window.outerWidth ? `${window.outerWidth} × ${window.outerHeight}` : `${window.outerWidth} × ${window.outerHeight} (not reported)`,
       visual: vv ? `${fmt(vv.width, 1)} × ${fmt(vv.height, 1)}, scale ${fmt(vv.scale, 3)}` : 'not supported',
       media: fmt(mediaDppx(), 3),
       screenDevicePx: `${Math.round(screen.width * dpr)} × ${Math.round(screen.height * dpr)}`,
-      windowDevicePx: `${Math.round(window.outerWidth * dpr)} × ${Math.round(window.outerHeight * dpr)}`,
+      windowDevicePx: `${Math.round(window.innerWidth * dpr)} × ${Math.round(window.innerHeight * dpr)}`,
       orientation: (screen.orientation && screen.orientation.type) || 'unknown',
       ua: navigator.userAgent,
       device
@@ -127,12 +129,12 @@
     ['resolution media query (dppx)', (r) => r.media],
     ['screen (CSS px)', (r) => r.screen],
     ['screen available (CSS px)', (r) => r.available],
-    ['window outer (CSS px)', (r) => r.window],
-    ['window inner (CSS px)', (r) => r.viewport],
+    ['window: innerWidth × innerHeight (CSS px)', (r) => r.window],
+    ['window: outerWidth × outerHeight (CSS px)', (r) => r.outer],
     ['visual viewport', (r) => r.visual],
     ['screen × DPR (device px)', (r) => r.screenDevicePx],
     ['window × DPR (device px)', (r) => r.windowDevicePx],
-    ['screen width ÷ window width', (r) => fmt(r.ratio, 3)],
+    ['screen.width ÷ innerWidth', (r) => fmt(r.ratio, 3)],
     ['orientation', (r) => r.orientation],
     ['device', (r) => r.device || '(not reported)'],
     ['user agent', (r) => r.ua]
@@ -142,14 +144,14 @@
   const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-50))); } catch (e) {} };
   const save = (r) => {
     const list = load(), last = list[list.length - 1];
-    const same = last && last.dpr === r.dpr && last.screen === r.screen && last.window === r.window;
+    const same = last && last.dpr === r.dpr && last.screen === r.screen && last.window === r.window && last.width !== undefined;
     if (!same) { list.push(r); store(list); }
   };
 
   const text = (r) => [
     ...rows.map(([name, get]) => `${name}: ${get(r)}`),
-    '', 'Saved readings (time, DPR, screen, window, screen÷window):',
-    ...load().map((h) => `${h.time}  DPR ${fmt(h.dpr, 4)}  screen ${h.screen}  window ${h.window}  ratio ${fmt(h.ratio, 3)}`)
+    '', 'Saved readings (time, DPR, screen, page, screen.width÷innerWidth):',
+    ...load().map((h) => `${h.time}  DPR ${fmt(h.dpr, 4)}  screen ${h.screen}  page ${h.window}  ratio ${fmt(h.ratio, 3)}`)
   ].join('\n');
 
   const render = () => {
@@ -165,11 +167,11 @@
     const v = document.getElementById('verdict'), off = Math.abs(r.ratio - 1) > 0.03;
     v.className = off ? 'bad' : 'good';
     v.querySelector('strong').textContent = off
-      ? `Scale looks wrong: the screen is ${fmt(r.ratio, 2)}× the window's width`
-      : 'Scale looks normal: the window is as wide as the screen';
+      ? `Scale looks wrong: the screen is ${fmt(r.ratio, 2)}× the page's width`
+      : 'Scale looks normal: the page is as wide as the screen';
     v.querySelector('span').textContent = off
-      ? ` Chrome reports a screen ${r.screen.split(' × ')[0]} CSS px wide but a window only ${window.outerWidth} wide, with devicePixelRatio ${fmt(r.dpr, 4)}. (If Chrome is in split screen or a desktop window, that explains it instead.)`
-      : ` devicePixelRatio ${fmt(r.dpr, 4)}, screen and window both ${window.outerWidth} CSS px wide.`;
+      ? ` Chrome reports a screen ${screen.width} CSS px wide but a page only ${r.width} wide, with devicePixelRatio ${fmt(r.dpr, 4)}. (If Chrome is in split screen or a desktop window, that explains it instead.)`
+      : ` devicePixelRatio ${fmt(r.dpr, 4)}, screen and page both ${r.width} CSS px wide.`;
     // Ruler, every 10 px, numbered every 100
     const ruler = document.getElementById('ruler'), w = ruler.clientWidth;
     ruler.innerHTML = '';
@@ -222,6 +224,7 @@
     } catch (e) {}
     save(read());
     render();
+    setTimeout(render, 1000); // (outerWidth may be reported a moment after loading)
   };
   start();
 }
