@@ -5,18 +5,19 @@ Readings (time, note, devicePixelRatio, screen.width, innerWidth, outerWidth, sc
 2026-12-02 08:45:01 UTC-05:00 | Chrome on external monitor - expected differences | DPR 1.32 | screen 3128 × 1310 | inner 969 × 698 | outer 1164 × 943 | ratio 3.228
 2026-12-02 08:45:36 UTC-05:00 | Chrome back on device screen | DPR 2.925 | screen 883 × 852 | inner 735 × 574 | outer 883 × 852 | ratio 1.201
 2026-12-02 08:46:51 UTC-05:00 | Chrome on device after force stop | DPR 2.4375 | screen 883 × 852 | inner 883 × 689 | outer 883 × 852 | ratio 1
+2026-12-02 09:18:23 UTC-05:00 | After running Chrome on a Nexdock Lapdock | DPR 2.925 | screen 852 × 883 | inner 709 × 600 | outer 852 × 883 | ratio 1.202
 
 Now:
-devicePixelRatio: 2.925
-resolution media query (dppx): 2.925
+devicePixelRatio: 2.4375
+resolution media query (dppx): 2.437
 screen.width × screen.height: 883 × 852
 screen.availWidth × availHeight: 883 × 754
-innerWidth × innerHeight: 735 × 654
+innerWidth × innerHeight: 883 × 689
 outerWidth × outerHeight: 883 × 852
-screen.width ÷ innerWidth: 1.201
-outerWidth ÷ innerWidth (apparent page zoom): 1.201
-screen in device px (screen.width × DPR): 2583 × 2492
-page in device px (innerWidth × DPR): 2150 × 1913
+screen.width ÷ innerWidth: 1
+outerWidth ÷ innerWidth (apparent page zoom): 1
+screen in device px (screen.width × DPR): 2152 × 2077
+page in device px (innerWidth × DPR): 2152 × 1679
 pinch zoom (visualViewport.scale): 1
 orientation: landscape-primary
 device: Pixel 11 Pro Fold, Android 17.0.0, Chromium 158.0.8127.44
