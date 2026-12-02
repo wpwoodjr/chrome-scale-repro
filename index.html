@@ -62,7 +62,7 @@
   </div>
 
   <h2>Readings over time</h2>
-  <p class="muted">Saved on each visit and when the window size changes. Take one before connecting the display and one after.</p>
+  <p class="muted">Saved when the page opens and when the scale, screen or page width changes (not the height, which changes as Chrome's toolbar hides). Save one yourself before connecting the display, and one after.</p>
   <div class="row">
     <button id="save">Save a reading now</button>
     <button id="copy">Copy everything for the report</button>
@@ -144,7 +144,8 @@
   const store = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list.slice(-50))); } catch (e) {} };
   const save = (r) => {
     const list = load(), last = list[list.length - 1];
-    const same = last && last.dpr === r.dpr && last.screen === r.screen && last.window === r.window && last.width !== undefined;
+    // (not for a change in height alone: Chrome's toolbar hides and shows as the page scrolls)
+    const same = last && last.dpr === r.dpr && last.screen === r.screen && last.width === r.width;
     if (!same) { list.push(r); store(list); }
   };
 
