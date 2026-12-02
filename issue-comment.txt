@@ -1,3 +1,6 @@
 Environment details missing from the description:
 - Device: Pixel 11 Pro Fold (unfolded), Android 17.0.0
-- External displays: Samsung Odyssey G9 G95C (49-inch DQHD 240 Hz curved monitor), connected by USB-C to a dock, then HDMI to the monitor; also a NexDock Lapdock, connected directly by USB-C. It also reproduces after using a Googlebook's display.
+- Chrome 158.0.8127.44
+- External displays: Samsung Neo G9 49" (LS49AG95), connected by USB-C to a dock, then HDMI to the monitor
+- A NexDock Lapdock, connected directly by USB-C
+- It also reproduces after using a Googlebook's display via Android Phone sharing.

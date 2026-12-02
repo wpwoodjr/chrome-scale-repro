@@ -9,7 +9,7 @@ Filed as https://issues.chromium.org/issues/592297837.
 **Chrome:** 158.0.8127.44
 **OS:** Android 17.0.0
 **Device:** Pixel 11 Pro Fold (unfolded)
-**External displays:** Samsung Odyssey G9 G95C (49-inch DQHD 240 Hz curved monitor), connected by USB-C to a dock, then HDMI to the monitor; also a NexDock Lapdock, connected directly by USB-C
+**External displays:** Samsung Odyssey Neo G9 (49-inch monitor, model LS49AG95), connected by USB-C to a dock, then HDMI to the monitor; also a NexDock Lapdock, connected directly by USB-C
 **Test page:** https://wpwoodjr.github.io/chrome-scale-repro/ (source: https://github.com/wpwoodjr/chrome-scale-repro)
 
 **Steps to reproduce**
