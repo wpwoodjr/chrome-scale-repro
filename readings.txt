@@ -1,4 +1,23 @@
 Readings from index.html ("Copy for the report"), taken on the test phone.
 
-(paste the copied text below this line)
+Readings (time, note, devicePixelRatio, screen.width, innerWidth, outerWidth, screen.width ÷ innerWidth):
+2026-12-02 08:44:23 UTC-05:00 | Before putting Chrome on external monitor | DPR 2.4375 | screen 883 × 852 | inner 883 × 689 | outer 883 × 852 | ratio 1
+2026-12-02 08:45:01 UTC-05:00 | Chrome on external monitor - expected differences | DPR 1.32 | screen 3128 × 1310 | inner 969 × 698 | outer 1164 × 943 | ratio 3.228
+2026-12-02 08:45:36 UTC-05:00 | Chrome back on device screen | DPR 2.925 | screen 883 × 852 | inner 735 × 574 | outer 883 × 852 | ratio 1.201
+2026-12-02 08:46:51 UTC-05:00 | Chrome on device after force stop | DPR 2.4375 | screen 883 × 852 | inner 883 × 689 | outer 883 × 852 | ratio 1
 
+Now:
+devicePixelRatio: 2.925
+resolution media query (dppx): 2.925
+screen.width × screen.height: 883 × 852
+screen.availWidth × availHeight: 883 × 754
+innerWidth × innerHeight: 735 × 654
+outerWidth × outerHeight: 883 × 852
+screen.width ÷ innerWidth: 1.201
+outerWidth ÷ innerWidth (apparent page zoom): 1.201
+screen in device px (screen.width × DPR): 2583 × 2492
+page in device px (innerWidth × DPR): 2150 × 1913
+pinch zoom (visualViewport.scale): 1
+orientation: landscape-primary
+device: Pixel 11 Pro Fold, Android 17.0.0, Chromium 158.0.8127.44
+user agent: Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36
