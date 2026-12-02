@@ -1,0 +1,49 @@
+# Bug report (draft)
+
+To file at https://issues.chromium.org/issues/wizard. Still to fill in: the monitor model and how it's connected.
+
+---
+
+**Title:** Android: after using Chrome on an external display, pages on the phone render at 120% (devicePixelRatio ×1.2) until Chrome is force-stopped
+
+**Chrome:** 158.0.8127.44
+**OS:** Android 17.0.0
+**Device:** Pixel 11 Pro Fold (unfolded)
+**External display:** [monitor model], connected by [USB-C / wireless]
+**Test page:** https://wpwoodjr.github.io/chrome-scale-repro/ (source: https://github.com/wpwoodjr/chrome-scale-repro)
+
+**Steps to reproduce**
+1. On the phone, open the test page in Chrome, full screen. It reports `devicePixelRatio` 2.4375, and `innerWidth` = `screen.width` = 883.
+2. Connect the phone to an external monitor and use Chrome on the monitor.
+3. Return Chrome to the phone's own screen and reload the page.
+
+**Expected:** the same as step 1: `devicePixelRatio` 2.4375, the page 883 CSS px wide.
+
+**Actual:** pages are drawn 20% larger until Chrome is force-stopped:
+- `devicePixelRatio` is 2.925 (2.4375 × 1.2), and the resolution media query agrees.
+- `innerWidth` is 735 (883 ÷ 1.2).
+- `screen.width` and `outerWidth` are still 883.
+- `visualViewport.scale` is 1, so it isn't pinch zoom.
+- Chrome's zoom (⋮ → Zoom) shows 100% while the page measures 120% (screenshot attached).
+
+The test page's two circles, each `screen.width / 2` across, should meet at the middle of the screen. Instead they overflow it by 148 CSS px.
+
+**Readings** (from the test page; full text in readings.txt):
+
+| Time | State | DPR | screen.width | innerWidth | outerWidth |
+|---|---|---|---|---|---|
+| 08:44:23 | before using the monitor | 2.4375 | 883 | 883 | 883 |
+| 08:45:01 | Chrome on the monitor (windowed) | 1.32 | 3128 | 969 | 1164 |
+| 08:45:36 | back on the phone's screen | **2.925** | 883 | **735** | 883 |
+| 08:46:51 | after force-stopping Chrome | 2.4375 | 883 | 883 | 883 |
+
+**Analysis:** on the monitor, `outerWidth ÷ innerWidth` was already 1.2 (1164 ÷ 969), at a DPR of 1.32. Chrome seems to apply a 120% scale factor while on the external display. That factor isn't the user's zoom level, since zoom shows 100%, and it isn't reset when Chrome returns to the built-in screen. On the phone the same 1.2 appears as `outerWidth ÷ innerWidth` = 883 ÷ 735.
+
+**Also reproduces** after using Chrome on a Googlebook's display.
+
+**Workaround:** force-stop Chrome (Settings → Apps → Chrome → Force stop).
+
+**Attachments:**
+1. Chrome's Zoom menu at 100% over the test page in the stuck state (cropped below the address bar).
+2. The test page in the normal state.
+3. `index.html` (the test page).
