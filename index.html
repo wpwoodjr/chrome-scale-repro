@@ -43,7 +43,7 @@
 </head>
 <body>
 <main>
-  <h1>Chrome on Android keeps an external display's scale</h1>
+  <h1>Chrome on Android renders pages 20% larger after using an external display</h1>
   <p class="muted">A test page for a Chromium bug report. It only reads what the browser reports; nothing is sent anywhere. Readings are kept in this browser (local storage) so you can compare before and after.</p>
 
   <div id="verdict"><strong>Measuring…</strong><span></span></div>
@@ -62,14 +62,14 @@
   </div>
 
   <h2>Readings over time</h2>
-  <p class="muted">Saved when the page opens and when the scale, screen or page width changes (not the height, which changes as Chrome's toolbar hides). Save one yourself before connecting the display, and one after.</p>
+  <p class="muted">Saved when the page opens and when the scale, screen or page width changes (not the height, which changes as Chrome's toolbar hides). Save one yourself before connecting the display, and one after. A reading taken on the external display in a window (not full screen) has a ratio above 1 because the window is narrower than the screen; that's expected.</p>
   <div class="row">
     <button id="save">Save a reading now</button>
     <button id="copy">Copy everything for the report</button>
     <button id="clear">Clear saved readings</button>
     <span id="status"></span>
   </div>
-  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>DPR</th><th>Screen</th><th>Page</th><th>Ratio</th></tr></thead><tbody></tbody></table></div>
+  <div class="scroll"><table id="history"><thead><tr><th>Time</th><th>DPR</th><th>Screen</th><th>Page</th><th>outerWidth</th><th>Ratio</th><th>Zoom</th></tr></thead><tbody></tbody></table></div>
   <textarea id="report" readonly aria-label="Report text"></textarea>
 
   <h2>Steps to reproduce</h2>
@@ -77,10 +77,14 @@
     <li>On an Android phone, open this page in Chrome. Save a reading: the ratio is 1.00.</li>
     <li>Connect the phone to an external monitor (USB-C or wireless display) and use Chrome on the monitor.</li>
     <li>Disconnect the monitor and go back to Chrome on the phone. Reload this page.</li>
-    <li>Pages are now drawn about 20% larger. <code>devicePixelRatio</code> has changed (2.4375 → 2.925 on the test phone) and the page is narrower (<code>innerWidth</code> 883 → 735 CSS px), but <code>screen.width</code> is still 883. Chrome's zoom shows 100%.</li>
+    <li>Pages are now drawn about 20% larger. <code>devicePixelRatio</code> is 1.2 times what it was (2.4375 → 2.925 on the test phone) and the page is narrower (<code>innerWidth</code> 883 → 735 CSS px), while <code>screen.width</code> and <code>outerWidth</code> are still 883. On the monitor Chrome used a <code>devicePixelRatio</code> of 1.32, so this isn't the monitor's scale carried over.</li>
     <li>Force-stop Chrome (Settings → Apps → Chrome → Force stop) and reopen: back to normal.</li>
   </ol>
-  <p><strong>Expected:</strong> back on the phone, Chrome uses the phone's own scale again. <strong>Actual:</strong> it keeps the monitor's scale until it's force-stopped.</p>
+  <p><strong>Expected:</strong> back on the phone, pages are drawn at the phone's own scale (<code>devicePixelRatio</code> 2.4375, the page as wide as the screen). <strong>Actual:</strong> they're drawn 20% larger until Chrome is force-stopped.</p>
+
+  <h2>Is it zoom?</h2>
+  <p>The numbers match a 120% page zoom exactly: zoom multiplies <code>devicePixelRatio</code> (2.4375 × 1.2 = 2.925), divides the page's CSS width (883 ÷ 1.2 ≈ 735) and leaves <code>outerWidth</code> alone (883). Pinch zoom is ruled out: the visual viewport's scale is 1. Pages can't read Chrome's zoom setting, so the page estimates it as <code>outerWidth ÷ innerWidth</code> (above, as "apparent page zoom").</p>
+  <p>While it's happening, check Chrome's own zoom settings: the ⋮ menu's <strong>Zoom</strong>, and <strong>Settings → Accessibility</strong> (default zoom, and any per-site zoom). On the test phone Chrome's zoom shows 100% while the page measures 120%.</p>
   <p class="muted">Changing Android's display size setting is not the cause: that changes the reported screen size too, which this does not.</p>
 </main>
 <script>
@@ -114,6 +118,11 @@
       available: `${screen.availWidth} × ${screen.availHeight}`,
       window: `${window.innerWidth} × ${window.innerHeight}`,
       outer: window.outerWidth ? `${window.outerWidth} × ${window.outerHeight}` : `${window.outerWidth} × ${window.outerHeight} (not reported)`,
+      outerWidth: window.outerWidth,
+      // (the usual estimate of page zoom: with no browser UI at the sides, the window and
+      // the page are equally wide at 100%)
+      zoom: window.outerWidth ? window.outerWidth / window.innerWidth : null,
+      pinch: vv ? vv.scale : null,
       visual: vv ? `${fmt(vv.width, 1)} × ${fmt(vv.height, 1)}, scale ${fmt(vv.scale, 3)}` : 'not supported',
       media: fmt(mediaDppx(), 3),
       screenDevicePx: `${Math.round(screen.width * dpr)} × ${Math.round(screen.height * dpr)}`,
@@ -132,6 +141,8 @@
     ['window: innerWidth × innerHeight (CSS px)', (r) => r.window],
     ['window: outerWidth × outerHeight (CSS px)', (r) => r.outer],
     ['visual viewport', (r) => r.visual],
+    ['apparent page zoom (outerWidth ÷ innerWidth)', (r) => r.zoom ? `${fmt(r.zoom, 3)} (${Math.round(r.zoom * 100)}%)` : '(outerWidth not reported yet)'],
+    ['pinch zoom (visual viewport scale)', (r) => r.pinch == null ? 'not supported' : fmt(r.pinch, 3)],
     ['screen × DPR (device px)', (r) => r.screenDevicePx],
     ['window × DPR (device px)', (r) => r.windowDevicePx],
     ['screen.width ÷ innerWidth', (r) => fmt(r.ratio, 3)],
@@ -151,8 +162,8 @@
 
   const text = (r) => [
     ...rows.map(([name, get]) => `${name}: ${get(r)}`),
-    '', 'Saved readings (time, DPR, screen, page, screen.width÷innerWidth):',
-    ...load().map((h) => `${h.time}  DPR ${fmt(h.dpr, 4)}  screen ${h.screen}  page ${h.window}  ratio ${fmt(h.ratio, 3)}`)
+    '', 'Saved readings (time, DPR, screen, page, outerWidth, screen.width÷innerWidth, outerWidth÷innerWidth):',
+    ...load().map((h) => `${h.time}  DPR ${fmt(h.dpr, 4)}  screen ${h.screen}  page ${h.window}  outerWidth ${h.outerWidth ?? '?'}  ratio ${fmt(h.ratio, 3)}  zoom ${h.zoom ? Math.round(h.zoom * 100) + '%' : '?'}`)
   ].join('\n');
 
   const render = () => {
@@ -191,7 +202,7 @@
     tbody.innerHTML = '';
     for (const h of load().slice().reverse()) {
       const tr = document.createElement('tr');
-      for (const value of [h.time, fmt(h.dpr, 4), h.screen, h.window, fmt(h.ratio, 3)]) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
+      for (const value of [h.time, fmt(h.dpr, 4), h.screen, h.window, h.outerWidth ?? '', fmt(h.ratio, 3), h.zoom ? `${Math.round(h.zoom * 100)}%` : '']) { const td = document.createElement('td'); td.textContent = value; tr.append(td); }
       tbody.append(tr);
     }
     document.getElementById('report').value = text(r);
